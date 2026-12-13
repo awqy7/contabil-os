@@ -49,6 +49,10 @@ def get_user_roles_and_permissions(db: Session, user_id: int) -> Tuple[List[str]
     for role in user.roles:
         for perm in role.permissions:
             permissions_set.add(f"{perm.module}:{perm.action}")
+
+    # O papel admin tem acesso irrestrito, inclusive a módulos novos.
+    if "admin" in role_names:
+        permissions_set.add("*:*")
     
     return role_names, list(permissions_set)
 
@@ -76,12 +80,12 @@ def create_role(db: Session, name: str, description: str = None, permission_ids:
 
 
 def init_default_permissions_and_roles(db: Session):
-    """Initialize default permissions and roles for the ERP system"""
-    
-    # Check if already initialized
-    if db.query(models.Permission).count() > 0:
-        return
-    
+    """Sincroniza permissões e papéis padrão, inclusive módulos novos.
+
+    Roda a cada inicialização: adiciona o que falta e nunca duplica o que já existe,
+    para que um banco antigo receba os módulos criados depois dele (ex.: contabil).
+    """
+
     # Define modules and their actions
     modules = {
         "users": ["create", "read", "update", "delete"],
@@ -94,68 +98,84 @@ def init_default_permissions_and_roles(db: Session):
         "reports": ["read", "export"],
         "admin": ["read"],  # Admin permission for dev tools and system administration
         "vendas": ["create", "read", "update", "delete"],  # Sales module permissions
+        "contabil": ["create", "read", "update", "delete"],  # Accounting module permissions
     }
     
-    # Create permissions
-    created_permissions = {}
+    # Cria apenas as permissões que ainda não existem.
+    permissions = {(perm.module, perm.action): perm for perm in db.query(models.Permission).all()}
+    criadas = 0
     for module, actions in modules.items():
         for action in actions:
-            perm = create_permission(db, module, action, f"Permission to {action} {module}")
-            created_permissions[f"{module}:{action}"] = perm.id
-    
-    # Create default roles
-    # Admin role - all permissions
-    admin_perms = list(created_permissions.values())
-    create_role(db, "admin", "Administrator with full access", admin_perms)
-    
-    # Manager role - most permissions except critical admin functions
-    manager_perms = [
-        pid for key, pid in created_permissions.items() 
-        if not key.startswith("users:") and not key.startswith("roles:")
-    ] + [created_permissions.get("users:read")]
-    create_role(db, "manager", "Manager with operational access", manager_perms)
-    
-    # Comprador role - purchasing and materials
-    comprador_perms = [
-        created_permissions.get("dashboard:read"),
-        created_permissions.get("compras:create"),
-        created_permissions.get("compras:read"),
-        created_permissions.get("compras:update"),
-        created_permissions.get("fornecedores:create"),
-        created_permissions.get("fornecedores:read"),
-        created_permissions.get("fornecedores:update"),
-        created_permissions.get("materiais:read"),
-    ]
-    create_role(db, "comprador", "Purchasing agent with buying permissions", [p for p in comprador_perms if p])
-    
-    # Financeiro role - financial operations
-    financeiro_perms = [
-        created_permissions.get("dashboard:read"),
-        created_permissions.get("financeiro:create"),
-        created_permissions.get("financeiro:read"),
-        created_permissions.get("financeiro:update"),
-        created_permissions.get("compras:read"),
-        created_permissions.get("fornecedores:read"),
-        created_permissions.get("reports:read"),
-        created_permissions.get("reports:export"),
-    ]
-    create_role(db, "financeiro", "Financial operations access", [p for p in financeiro_perms if p])
-    
-    # Almoxarife role - materials and inventory
-    almoxarife_perms = [
-        created_permissions.get("dashboard:read"),
-        created_permissions.get("materiais:create"),
-        created_permissions.get("materiais:read"),
-        created_permissions.get("materiais:update"),
-        created_permissions.get("compras:read"),
-    ]
-    create_role(db, "almoxarife", "Warehouse keeper with materials access", [p for p in almoxarife_perms if p])
-    
-    # User role - basic read access
-    user_perms = [
-        created_permissions.get("dashboard:read"),
-        created_permissions.get("compras:read"),
-        created_permissions.get("materiais:read"),
-    ]
-    create_role(db, "user", "Basic user with limited access", [p for p in user_perms if p])
+            if (module, action) in permissions:
+                continue
+            perm = models.Permission(
+                module=module,
+                action=action,
+                description=f"Permission to {action} {module}",
+            )
+            db.add(perm)
+            db.flush()
+            permissions[(module, action)] = perm
+            criadas += 1
+    if criadas:
+        db.commit()
+
+    por_chave = {f"{perm.module}:{perm.action}": perm for perm in permissions.values()}
+    papeis = {role.name: role for role in db.query(models.Role).all()}
+
+    def garantir_papel(nome: str, descricao: str, chaves: List[str]):
+        """Cria o papel se faltar e acrescenta só as permissões ausentes."""
+        role = papeis.get(nome)
+        if role is None:
+            role = models.Role(name=nome, description=descricao)
+            db.add(role)
+            db.flush()
+            papeis[nome] = role
+
+        atuais = {(perm.module, perm.action) for perm in role.permissions}
+        for chave in chaves:
+            perm = por_chave.get(chave)
+            if perm is not None and (perm.module, perm.action) not in atuais:
+                role.permissions.append(perm)
+
+    todas = [f"{module}:{action}" for module, actions in modules.items() for action in actions]
+
+    garantir_papel("admin", "Administrator with full access", todas)
+    garantir_papel(
+        "manager",
+        "Manager with operational access",
+        [
+            chave for chave in todas
+            if not chave.startswith("users:") and not chave.startswith("roles:")
+        ] + ["users:read"],
+    )
+    garantir_papel(
+        "comprador",
+        "Purchasing agent with buying permissions",
+        [
+            "dashboard:read", "compras:create", "compras:read", "compras:update",
+            "fornecedores:create", "fornecedores:read", "fornecedores:update",
+            "materiais:read",
+        ],
+    )
+    garantir_papel(
+        "financeiro",
+        "Financial operations access",
+        [
+            "dashboard:read", "financeiro:create", "financeiro:read", "financeiro:update",
+            "compras:read", "fornecedores:read", "reports:read", "reports:export",
+        ],
+    )
+    garantir_papel(
+        "almoxarife",
+        "Warehouse keeper with materials access",
+        ["dashboard:read", "materiais:create", "materiais:read", "materiais:update", "compras:read"],
+    )
+    garantir_papel(
+        "user",
+        "Basic user with limited access",
+        ["dashboard:read", "compras:read", "materiais:read"],
+    )
+
+    db.commit()
 

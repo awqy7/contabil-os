@@ -3,6 +3,7 @@
 
 from app.db import SessionLocal, init_db
 from app.models_modules import UnidadeMedida, LocalEstoque
+from app.models_contabil import Empresa, PlanoContas
 
 def seed_unidades_medida():
     """Popula tabela de unidades de medida com dados padrão"""
@@ -89,6 +90,106 @@ def seed_local_estoque_padrao():
         db.close()
 
 
+def seed_empresa_padrao():
+    """Cria a empresa padrão do módulo contábil (idempotente)."""
+    db = SessionLocal()
+
+    try:
+        empresa = db.query(Empresa).filter(
+            Empresa.cnpj == "00.000.000/0001-00"
+        ).first()
+
+        if empresa:
+            print(
+                f"⚠️  Empresa padrão já existe: "
+                f"{empresa.razao_social} (ID {empresa.id}). Pulando seed."
+            )
+            return
+
+        print("🏢 Criando empresa padrão...")
+        empresa = Empresa(
+            razao_social="Empresa Modelo TADS Ltda",
+            nome_fantasia="Empresa Modelo",
+            cnpj="00.000.000/0001-00",
+            ativo=True,
+        )
+        db.add(empresa)
+        db.commit()
+        db.refresh(empresa)
+        print(f"✅ Empresa padrão criada: {empresa.razao_social} (ID {empresa.id})")
+
+    except Exception as e:
+        print(f"❌ Erro ao criar empresa padrão: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+
+def seed_plano_contas():
+    """Insere as 15 contas padrão do plano de contas (idempotente)."""
+    contas_padrao = [
+        ("1.1.01", "Caixa", "ATIVO_CIRCULANTE", "D"),
+        ("1.1.02", "Bancos Conta Movimento", "ATIVO_CIRCULANTE", "D"),
+        ("1.1.03", "Contas a Receber", "ATIVO_CIRCULANTE", "D"),
+        ("1.1.04", "Estoques de Mercadorias", "ATIVO_CIRCULANTE", "D"),
+        ("1.2.01", "Veículos", "ATIVO_NAO_CIRCULANTE", "D"),
+        ("1.2.02", "Máquinas e Equipamentos", "ATIVO_NAO_CIRCULANTE", "D"),
+        ("2.1.01", "Fornecedores", "PASSIVO_CIRCULANTE", "C"),
+        ("2.1.02", "Empréstimos e Financiamentos", "PASSIVO_CIRCULANTE", "C"),
+        ("2.1.03", "Impostos a Pagar", "PASSIVO_CIRCULANTE", "C"),
+        ("3.1.01", "Capital Social", "PATRIMONIO_LIQUIDO", "C"),
+        ("3.1.02", "Lucros ou Prejuízos Acumulados", "PATRIMONIO_LIQUIDO", "C"),
+        ("4.1.01", "Receita de Vendas", "RECEITA", "C"),
+        ("5.1.01", "Custo das Mercadorias Vendidas (CMV)", "DESPESA", "D"),
+        ("5.1.02", "Despesas Operacionais", "DESPESA", "D"),
+        ("5.1.03", "Despesas Administrativas", "DESPESA", "D"),
+    ]
+
+    db = SessionLocal()
+
+    try:
+        empresa = db.query(Empresa).order_by(Empresa.id.asc()).first()
+        if not empresa:
+            print("❌ Empresa padrão não encontrada. Execute o seed da empresa antes.")
+            return
+
+        existentes = {
+            conta.codigo
+            for conta in db.query(PlanoContas)
+            .filter(PlanoContas.empresa_id == empresa.id)
+            .all()
+        }
+
+        print("📑 Criando plano de contas padrão...")
+        criadas = 0
+        for codigo, nome, grupo, natureza in contas_padrao:
+            if codigo in existentes:
+                continue
+            db.add(
+                PlanoContas(
+                    empresa_id=empresa.id,
+                    codigo=codigo,
+                    nome=nome,
+                    grupo=grupo,
+                    natureza=natureza,
+                )
+            )
+            criadas += 1
+            print(f"  ✅ {codigo} - {nome} [{natureza}]")
+
+        db.commit()
+        print(
+            f"\n✅ Plano de contas: {criadas} conta(s) criada(s); "
+            f"{len(existentes)} já existia(m). Total: {len(contas_padrao)}."
+        )
+
+    except Exception as e:
+        print(f"❌ Erro ao criar plano de contas: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     print("🔧 Inicializando banco de dados...")
     init_db()
@@ -98,6 +199,10 @@ if __name__ == "__main__":
     print("POPULANDO DADOS INICIAIS (SEED)")
     print("=" * 60)
     
+    seed_empresa_padrao()
+    print()
+    seed_plano_contas()
+    print()
     seed_unidades_medida()
     print()
     seed_local_estoque_padrao()

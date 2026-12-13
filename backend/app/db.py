@@ -10,6 +10,7 @@ Base = declarative_base()
 def init_db():
     from app import models, crud
     from app import models_modules  # Import module models
+    from app import models_contabil  # Import contabil models
     Base.metadata.create_all(bind=engine)
     
     # Initialize default permissions and roles

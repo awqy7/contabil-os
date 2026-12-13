@@ -1,7 +1,22 @@
-import { useState, FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Landmark,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { LogIn, Mail, Lock, Package, Eye, EyeOff } from 'lucide-react';
+import { Button } from '../ui';
+
+const DEMO_EMAIL = 'admin@erp.com';
+const DEMO_SENHA = 'admin123';
 
 export function LoginForm() {
   const [username, setUsername] = useState('');
@@ -12,8 +27,8 @@ export function LoginForm() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
     setError('');
     setLoading(true);
 
@@ -21,195 +36,267 @@ export function LoginForm() {
       await login({ username, password });
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erro ao fazer login. Verifique suas credenciais.');
+      setError(
+        err.response?.data?.detail ||
+          'Não foi possível entrar. Verifique o e-mail e a senha informados.'
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const fillDemo = () => {
+    setUsername(DEMO_EMAIL);
+    setPassword(DEMO_SENHA);
+    setError('');
+  };
+
   return (
-    <div className="min-h-screen flex">
-      {/* Left Side - Login Form */}
-      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-md w-full space-y-8">
-          {/* Logo and Title */}
-          <div className="text-center">
-            <div className="flex justify-center mb-4">
-              <div className="bg-blue-600 p-3 rounded-xl">
-                <Package className="w-12 h-12 text-white" />
-              </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+      <div className="flex min-h-screen flex-col bg-white">
+        <header className="flex items-center justify-between px-5 py-6 sm:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-600/20">
+              <Landmark className="h-5 w-5" />
             </div>
-            <h2 className="text-3xl font-extrabold text-gray-900">
-              ERP Open
-            </h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Sistema de Gestão Empresarial
-            </p>
+            <div>
+              <p className="text-[15px] font-semibold tracking-tight text-slate-900">
+                ERP Open
+              </p>
+              <p className="text-[11px] text-slate-400">Contabilidade &amp; Gestão</p>
+            </div>
           </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Ambiente seguro
+          </span>
+        </header>
 
-          {/* Login Form */}
-          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-red-700">{error}</p>
-                  </div>
+        <main className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
+          <div className="w-full max-w-[400px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-600">
+              <Sparkles className="h-3.5 w-3.5" />
+              Plataforma contábil e de gestão
+            </span>
+
+            <h1 className="mt-5 text-[28px] font-semibold leading-tight tracking-tight text-slate-900">
+              Bem-vindo de volta
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Entre para acompanhar lançamentos, balanço e resultado da sua empresa.
+            </p>
+
+            <form className="mt-8 space-y-5" onSubmit={handleSubmit} noValidate>
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p className="leading-snug">{error}</p>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="space-y-4">
-              {/* Email Input */}
               <div>
-                <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
+                <label
+                  htmlFor="username"
+                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                >
+                  E-mail
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="username"
                     type="email"
                     required
+                    autoComplete="email"
+                    autoFocus
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="appearance-none block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                    placeholder="seu@email.com"
+                    onChange={(event) => setUsername(event.target.value)}
+                    className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-indigo-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
+                    placeholder="voce@empresa.com"
                   />
                 </div>
               </div>
 
-              {/* Password Input */}
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                  Senha
-                </label>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="password"
+                    className="block text-xs font-semibold text-slate-700"
+                  >
+                    Senha
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    Sessão protegida por JWT
+                  </span>
+                </div>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
-                  </div>
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="appearance-none block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-lg placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                    placeholder="••••••••"
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-11 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-indigo-300 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
+                    placeholder="Sua senha"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                    onClick={() => setShowPassword((current) => !current)}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      <EyeOff className="h-4 w-4" />
                     ) : (
-                      <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                      <Eye className="h-4 w-4" />
                     )}
                   </button>
                 </div>
               </div>
 
-              {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <input
-                    id="remember-me"
-                    type="checkbox"
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-                    Lembrar-me
-                  </label>
+              <Button
+                type="submit"
+                size="lg"
+                loading={loading}
+                leftIcon={<LogIn className="h-4 w-4" />}
+                className="w-full shadow-lg shadow-indigo-600/20"
+              >
+                {loading ? 'Entrando...' : 'Entrar no sistema'}
+              </Button>
+            </form>
+
+            <div className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-700">
+                  Ambiente de demonstração
+                </p>
+                <p className="truncate text-[11px] text-slate-500 tabular-nums">
+                  {DEMO_EMAIL} · {DEMO_SENHA}
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={fillDemo}>
+                Preencher
+              </Button>
+            </div>
+
+            <div className="mt-5 flex items-center gap-1.5 text-[11px] text-slate-400">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Acesso restrito a usuários autorizados. Todas as ações são registradas.
+            </div>
+          </div>
+        </main>
+
+        <footer className="px-5 py-6 text-[11px] text-slate-400 sm:px-8">
+          © {new Date().getFullYear()} ERP Open · Contabilidade &amp; Gestão
+        </footer>
+      </div>
+
+      <aside className="relative hidden overflow-hidden bg-slate-950 lg:flex lg:flex-col lg:justify-center">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-indigo-600/25 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-violet-600/20 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+          }}
+        />
+
+        <div className="relative mx-auto w-full max-w-[480px] px-10 py-12">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-400">
+            Contabilidade em tempo real
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white">
+            Partidas dobradas, visão simples e decisões melhores.
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Registre lançamentos com validação imediata e acompanhe balanço, DRE e
+            razão sem planilhas paralelas.
+          </p>
+
+          <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-2xl shadow-slate-950/60 backdrop-blur">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  Lançamento #1042
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-slate-200">
+                  Venda de mercadorias à vista
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Balanceado
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-emerald-400/10 text-[10px] font-bold text-emerald-300">
+                    D
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-200">Caixa</p>
+                    <p className="text-[10px] text-slate-500 tabular-nums">1.1.01</p>
+                  </div>
                 </div>
-                <div className="text-sm">
-                  <a href="#" className="font-medium text-blue-600 hover:text-blue-500">
-                    Esqueceu a senha?
-                  </a>
+                <p className="shrink-0 text-xs font-semibold text-slate-200 tabular-nums">
+                  R$ 12.500,00
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-indigo-400/10 text-[10px] font-bold text-indigo-300">
+                    C
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-200">
+                      Receita de Vendas
+                    </p>
+                    <p className="text-[10px] text-slate-500 tabular-nums">4.1.01</p>
+                  </div>
                 </div>
+                <p className="shrink-0 text-xs font-semibold text-slate-200 tabular-nums">
+                  R$ 12.500,00
+                </p>
               </div>
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <span className="absolute left-0 inset-y-0 flex items-center pl-3">
-                <LogIn className="h-5 w-5 text-blue-500 group-hover:text-blue-400" />
-              </span>
-              {loading ? 'Entrando...' : 'Entrar'}
-            </button>
-
-            {/* Register Link */}
-            <div className="text-center">
-              <p className="text-sm text-gray-600">
-                Não tem uma conta?{' '}
-                <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
-                  Registre-se gratuitamente
-                </Link>
-              </p>
+            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+              <span>Débitos = Créditos</span>
+              <span className="text-emerald-300 tabular-nums">Diferença R$ 0,00</span>
             </div>
-          </form>
-
-          {/* Demo Credentials */}
-          <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-            <p className="text-xs text-gray-600 text-center">
-              <strong>Ambiente de Demonstração</strong><br />
-              Crie uma conta para começar a usar o sistema
-            </p>
           </div>
-        </div>
-      </div>
 
-      {/* Right Side - Info/Branding */}
-      <div className="hidden lg:block relative flex-1 bg-gradient-to-br from-blue-600 to-blue-800">
-        <div className="absolute inset-0 flex items-center justify-center p-12">
-          <div className="max-w-md text-white space-y-6">
-            <h1 className="text-4xl font-bold">
-              Gestão Completa do Seu Negócio
-            </h1>
-            <p className="text-lg text-blue-100">
-              Sistema ERP modular para gerenciar compras, financeiro, materiais e muito mais.
-            </p>
-            <ul className="space-y-4">
-              <li className="flex items-start">
-                <svg className="h-6 w-6 text-blue-300 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Controle de Compras e Fornecedores</span>
+          <ul className="mt-8 space-y-3">
+            {[
+              'Lançamentos com partidas dobradas e presets contábeis',
+              'Balanço patrimonial e DRE gerados em tempo real',
+              'Plano de contas, razão e drill-down por conta',
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-sm text-slate-300">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
+                {item}
               </li>
-              <li className="flex items-start">
-                <svg className="h-6 w-6 text-blue-300 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Gestão Financeira Completa</span>
-              </li>
-              <li className="flex items-start">
-                <svg className="h-6 w-6 text-blue-300 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Controle de Materiais e Estoque</span>
-              </li>
-              <li className="flex items-start">
-                <svg className="h-6 w-6 text-blue-300 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Relatórios e Dashboard em Tempo Real</span>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

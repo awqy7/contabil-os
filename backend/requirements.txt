@@ -6,6 +6,7 @@ python-jose[cryptography]
 pydantic>=2.0
 pydantic-settings
 email-validator
+python-multipart
 
 # Test dependencies
 pytest

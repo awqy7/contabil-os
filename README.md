@@ -57,6 +57,22 @@ Sistema ERP Open Source - Modular, escalável e completo para gestão empresaria
 - ⏳ **Pedidos de Venda** - Em desenvolvimento
 - ⏳ **Faturamento** - Em desenvolvimento
 
+### 📒 Módulo Contábil (NOVO!)
+- ✅ **Plano de Contas** - 15 contas padrão (Ativo, Passivo, PL, Receitas e Despesas)
+- ✅ **Lançamentos** - Partidas dobradas com bloqueio de lançamentos desbalanceados
+- ✅ **Livro Razão** - Extrato cronológico por conta com saldo acumulado
+- ✅ **Balanço Patrimonial** - Fechamento automático da equação fundamental
+- ✅ **DRE** - Demonstração do Resultado com filtro por período e impressão/PDF
+- ✅ **Indicadores** - Liquidez corrente, endividamento geral e margem líquida
+- ✅ **Dashboard Patrimonial** - Disponibilidades, patrimônio, resultado e gráficos
+- ✅ Valores monetários em `Numeric(15, 2)` / `Decimal` (sem `Float`)
+
+**Contas padrão:** `1.1.01` Caixa, `1.1.02` Bancos, `1.1.03` Contas a Receber,
+`1.1.04` Estoques, `1.2.01` Veículos, `1.2.02` Máquinas, `2.1.01` Fornecedores,
+`2.1.02` Empréstimos, `2.1.03` Impostos, `3.1.01` Capital Social,
+`3.1.02` Lucros/Prejuízos, `4.1.01` Receita de Vendas, `5.1.01` CMV,
+`5.1.02` Despesas Operacionais e `5.1.03` Despesas Administrativas.
+
 ---
 
 ## 🎯 Diferenciais
@@ -105,8 +121,15 @@ source .venv/bin/activate  # Linux/Mac
 # Instalar dependências
 pip install -r requirements.txt
 
+# Configurar variáveis de ambiente (copie e ajuste o SECRET_KEY)
+cp .env.example .env       # Linux/Mac
+copy .env.example .env     # Windows
+
 # Inicializar banco de dados e seed
 python seed_data.py
+
+# Criar usuário admin (admin@erp.com / admin123)
+python create_admin.py
 
 # Executar servidor
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
@@ -114,6 +137,9 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 **Backend rodando em**: http://localhost:8000  
 **Documentação API**: http://localhost:8000/docs
+
+> No Windows PowerShell, se os emojis dos scripts causarem erro de encoding,
+> execute `$env:PYTHONUTF8="1"` antes dos comandos Python.
 
 ### 3️⃣ Frontend (React)
 ```bash
@@ -128,6 +154,24 @@ npm run dev
 
 **Frontend rodando em**: http://localhost:5173
 
+### 4️⃣ Comandos completos no Windows (PowerShell)
+```powershell
+# Backend (terminal 1)
+cd C:\Users\awqy\Erpopen\backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env
+$env:PYTHONUTF8="1"
+.\.venv\Scripts\python.exe seed_data.py
+.\.venv\Scripts\python.exe create_admin.py
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+# Frontend (terminal 2)
+cd C:\Users\awqy\Erpopen\frontend
+npm install
+npm run dev
+```
+
 ---
 
 ## 🔐 Acesso Padrão
@@ -137,19 +181,53 @@ npm run dev
 
 ---
 
+## 📒 API do Módulo Contábil
+
+Todas as rotas exigem `Authorization: Bearer <token>` e estão sob o prefixo
+`/api/contabil` (permissões `contabil:read` / `contabil:create`).
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/api/contabil/plano-contas` | Lista contas com saldo atual |
+| POST | `/api/contabil/plano-contas` | Cadastra conta (400 se código duplicado) |
+| GET | `/api/contabil/lancamentos` | Lista lançamentos com partidas |
+| POST | `/api/contabil/lancamentos` | Registra lançamento balanceado (400 se D ≠ C) |
+| GET | `/api/contabil/dre` | DRE (`data_inicio` / `data_fim` opcionais) |
+| GET | `/api/contabil/balanco-patrimonial` | Balanço com equação fechada |
+| GET | `/api/contabil/indicadores` | Liquidez, endividamento e margem |
+| GET | `/api/contabil/razao/{conta_id}` | Livro razão com saldo acumulado |
+| GET | `/api/contabil/dashboard` | Consolidação para o dashboard |
+
+**Regra de balanceamento:** todo lançamento exige ao menos 2 partidas, valores
+maiores que zero, pelo menos um débito e um crédito, e `total_debitos == total_creditos`.
+
+**Telas:** `/contabil/dashboard`, `/contabil/lancamentos`, `/contabil/razao`,
+`/contabil/balanco`, `/contabil/dre` e `/contabil/plano-contas`.
+
+### Roteiro de demonstração (saldo inicial R$ 0,00)
+1. Venda de R$ 10.000 à vista: D `1.1.01` / C `4.1.01`
+2. CMV de R$ 4.000 à vista: D `5.1.01` / C `1.1.01`
+3. Despesa de R$ 1.000 à vista: D `5.1.02` / C `1.1.01`
+4. Resultado esperado: Caixa R$ 5.000, Lucro R$ 5.000, Ativo = Passivo + PL
+
+---
+
 ## 📁 Estrutura do Projeto
 
 ```
 Erpopen/
 ├── backend/               # API FastAPI
 │   ├── app/
-│   │   ├── routes/       # Endpoints da API
+│   │   ├── routes/       # Endpoints da API (inclui contabil.py)
+│   │   ├── services/     # Regras de negócio (contabil_service.py)
 │   │   ├── models.py     # Modelos de autenticação
 │   │   ├── models_modules.py  # Modelos dos módulos
+│   │   ├── models_contabil.py # Empresas, plano de contas, lançamentos, partidas
 │   │   ├── schemas_modules.py # Schemas Pydantic
+│   │   ├── schemas_contabil.py # Schemas do módulo contábil
 │   │   ├── helpers.py    # Funções auxiliares
 │   │   └── db.py         # Configuração do banco
-│   ├── seed_data.py      # Dados iniciais
+│   ├── seed_data.py      # Dados iniciais (inclui empresa e 15 contas)
 │   └── main.py           # Aplicação principal
 │
 ├── frontend/             # React + TypeScript
@@ -157,6 +235,7 @@ Erpopen/
 │   │   ├── modules/      # Módulos do ERP
 │   │   │   ├── compras/  # Fornecedores, Pedidos
 │   │   │   ├── financeiro/  # Contas, Bancos
+│   │   │   ├── contabil/  # Dashboard, Lançamentos, Razão, Balanço, DRE, Plano
 │   │   │   ├── materiais/   # Produtos, Estoque
 │   │   │   └── vendas/   # Clientes (NOVO!)
 │   │   ├── components/   # Componentes reutilizáveis
@@ -172,13 +251,14 @@ Erpopen/
 
 **Tecnologia**: SQLite (desenvolvimento) / PostgreSQL (produção - futuro)
 
-### Tabelas (19 no total):
+### Tabelas:
 - `users`, `roles`, `permissions` - Autenticação
 - `fornecedores`, `pedidos_compra`, `itens_pedido_compra` - Compras
 - `contas_pagar`, `contas_receber`, `contas_bancarias`, `centros_custo` - Financeiro
 - `materiais`, `categorias_material`, `movimentos_estoque` - Materiais
 - `unidades_medida`, `locais_estoque`, `estoque_por_local` - Estoque
-- `clientes` - Vendas (NOVO!)
+- `clientes` - Vendas
+- `empresas`, `plano_contas`, `lancamentos`, `partidas` - Contábil (NOVO!)
 
 ---
 
@@ -194,6 +274,7 @@ Erpopen/
 - [x] Locais de Estoque (multi-armazém)
 - [x] API de Clientes (CRUD completo)
 - [x] Frontend de Clientes (tela completa)
+- [x] Módulo Contábil completo (plano de contas, lançamentos, razão, balanço, DRE, indicadores e dashboard)
 
 ### 🔨 Em Desenvolvimento (30% concluído - 7h de 30h)
 - [ ] Cotações (Backend + Frontend)

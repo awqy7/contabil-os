@@ -29,13 +29,21 @@ import LocaisEstoqueList from './modules/materiais/LocaisEstoqueList';
 import NotasFiscaisList from './modules/vendas/NotasFiscaisList';
 import { UsersList } from './modules/users/UsersList';
 import { IntegrationDashboard } from './modules/dev/IntegrationDashboard';
+import { ToastProvider } from './components/ui/Toast';
+import { ContabilDashboard } from './modules/contabil/ContabilDashboard';
+import { LancamentosContabeis } from './modules/contabil/LancamentosContabeis';
+import { RazaoConta } from './modules/contabil/RazaoConta';
+import { BalancoPatrimonial } from './modules/contabil/BalancoPatrimonial';
+import { DRE } from './modules/contabil/DRE';
+import { PlanoContas } from './modules/contabil/PlanoContas';
 import './App.css';
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+    <ToastProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <Routes>
           <Route path="/login" element={<LoginForm />} />
           
           <Route
@@ -171,6 +179,66 @@ function App() {
             element={
               <ProtectedRoute requiredPermissions={['financeiro:read']}>
                 <HistoricoLiquidacao />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Módulo Contábil */}
+          <Route
+            path="/contabil"
+            element={<Navigate to="/contabil/dashboard" replace />}
+          />
+
+          <Route
+            path="/contabil/dashboard"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <ContabilDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabil/lancamentos"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <LancamentosContabeis />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabil/razao"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <RazaoConta />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabil/balanco"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <BalancoPatrimonial />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabil/dre"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <DRE />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabil/plano-contas"
+            element={
+              <ProtectedRoute requiredPermissions={['contabil:read']}>
+                <PlanoContas />
               </ProtectedRoute>
             }
           />
@@ -311,8 +379,9 @@ function App() {
           
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+        </AuthProvider>
+      </BrowserRouter>
+    </ToastProvider>
   );
 }
 

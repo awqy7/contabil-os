@@ -41,6 +41,21 @@ def get_current_user(
     return user
 
 
+def _current_permissions(session: Session, email: str | None):
+    """Permissões atuais do usuário no banco.
+
+    O token guarda as permissões do momento do login. Ler do banco faz o acesso
+    acompanhar mudanças de papel e módulos novos, sem exigir novo login.
+    """
+    if not email:
+        return None
+    user = crud.get_user_by_email(session, email)
+    if user is None:
+        return None
+    _, permissions = crud.get_user_roles_and_permissions(session, user.id)
+    return permissions
+
+
 def require_permission(required_permission: str):
     """
     Dependency factory that checks if user has specific permission.
@@ -56,8 +71,13 @@ def require_permission(required_permission: str):
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid authentication credentials"
             )
-        
-        user_permissions = payload.get("permissions", [])
+
+        user_permissions = _current_permissions(session, payload.get("sub"))
+        if user_permissions is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found"
+            )
         
         # Check for wildcard admin permission
         if "*:*" in user_permissions:
@@ -91,7 +111,12 @@ def require_any_permission(required_permissions: List[str]):
                 detail="Invalid authentication credentials"
             )
         
-        user_permissions = payload.get("permissions", [])
+        user_permissions = _current_permissions(session, payload.get("sub"))
+        if user_permissions is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found"
+            )
         
         # Check for wildcard admin permission
         if "*:*" in user_permissions:
